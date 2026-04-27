@@ -1,0 +1,676 @@
+cat << 'HTMLEOF' > /home/claude/hanzi_fixed.html
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="汉字 Cards"/>
+<meta name="theme-color" content="#0f0f1a"/>
+<title>汉字 Flash Cards</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0f0f1a;--surface:#1e1e2e;--surface2:#2a2a3e;
+  --gold:#f5c842;--green:#6ee7b7;--red:#f87171;--muted:#888;
+}
+html,body{min-height:100%;background:var(--bg);color:#fff;font-family:'Georgia',serif;overflow-x:hidden;}
+body{display:flex;flex-direction:column;align-items:center;padding-bottom:40px;}
+.hidden{display:none!important;}
+
+/* NAV */
+.topbar{width:100%;max-width:480px;padding:max(20px,env(safe-area-inset-top,20px)) 16px 0;display:flex;align-items:center;justify-content:space-between;}
+.logo{color:var(--gold);font-size:20px;font-weight:800;}
+.logo-sub{color:var(--muted);font-size:11px;margin-top:2px;}
+.nav{display:flex;gap:6px;}
+.nb{padding:7px 13px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-family:sans-serif;}
+.nb.on{background:var(--gold);color:#0f0f1a;font-weight:700;}
+.nb:not(.on){background:var(--surface);color:var(--muted);}
+
+/* PAGES */
+.page{width:100%;max-width:440px;padding:18px 16px 0;display:flex;flex-direction:column;align-items:center;}
+
+/* STUDY NAV TABS */
+.study-tabs{display:flex;background:var(--surface);border-radius:14px;padding:3px;width:100%;margin-bottom:16px;gap:3px;}
+.stab{flex:1;padding:9px 4px;border-radius:11px;border:none;cursor:pointer;font-size:11px;font-family:sans-serif;transition:all .2s;text-align:center;}
+.stab.on{background:var(--gold);color:#0f0f1a;font-weight:700;}
+.stab:not(.on){background:transparent;color:#666;}
+
+/* GROUP SELECTOR */
+.group-bar{width:100%;margin-bottom:14px;}
+.group-bar-title{color:var(--muted);font-size:11px;font-family:sans-serif;margin-bottom:6px;}
+.group-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.gchip{padding:6px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-family:sans-serif;transition:all .2s;}
+.gchip.on{background:var(--gold);color:#0f0f1a;font-weight:700;}
+.gchip:not(.on){background:var(--surface);color:var(--muted);}
+
+/* PROGRESS */
+.prog-row{width:100%;display:flex;justify-content:space-between;color:#666;font-size:12px;font-family:sans-serif;margin-bottom:8px;}
+.prog-bar{width:100%;height:4px;background:var(--surface);border-radius:4px;margin-bottom:18px;}
+.prog-fill{height:100%;background:var(--gold);border-radius:4px;transition:width .4s;}
+
+/* FLASH CARD */
+.card{width:100%;min-height:230px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;box-shadow:0 8px 32px rgba(0,0,0,0.5);padding:32px 20px;position:relative;transition:opacity .25s,transform .25s;}
+.card.sl{transform:translateX(-50px);opacity:0;}
+.card.sr{transform:translateX(50px);opacity:0;}
+.c-hint{position:absolute;top:14px;right:16px;font-size:10px;color:rgba(0,0,0,0.3);font-family:sans-serif;}
+.c-lbl{font-size:10px;color:rgba(0,0,0,0.3);font-family:sans-serif;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;}
+.c-hanzi{font-size:78px;font-weight:900;color:#1a1a2e;line-height:1;}
+.c-meaning{font-size:28px;font-weight:800;color:#1a1a2e;font-family:sans-serif;text-align:center;}
+.c-pinyin{font-size:14px;color:#444;margin-top:8px;font-family:sans-serif;letter-spacing:1px;}
+.card-tip{color:#555;font-size:11px;margin-top:8px;font-family:sans-serif;}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:10px;margin-top:18px;width:100%;}
+.bnav{flex:1;padding:13px;border-radius:14px;border:none;cursor:pointer;font-size:14px;font-family:sans-serif;background:var(--surface);color:var(--muted);}
+.bwrong{flex:1;padding:14px;border-radius:14px;border:none;cursor:pointer;background:#2d1c1c;color:var(--red);font-size:15px;font-weight:700;font-family:sans-serif;}
+.bright{flex:1;padding:14px;border-radius:14px;border:none;cursor:pointer;background:#1c2d25;color:var(--green);font-size:15px;font-weight:700;font-family:sans-serif;}
+
+/* SCORE */
+.score-scr{text-align:center;margin-top:36px;font-family:sans-serif;}
+.s-emoji{font-size:52px;}
+.s-title{color:var(--gold);font-size:20px;font-weight:700;margin-top:10px;}
+.s-nums{color:var(--muted);margin-top:14px;font-size:14px;}
+.s-sub{color:#666;font-size:12px;margin-top:4px;}
+.bgold{margin-top:22px;padding:12px 26px;background:var(--gold);color:#0f0f1a;border:none;border-radius:20px;cursor:pointer;font-weight:700;font-size:14px;font-family:sans-serif;}
+
+/* EMPTY */
+.empty-st{color:var(--muted);margin-top:50px;text-align:center;font-family:sans-serif;}
+
+/* DRAW */
+.draw-sec{width:100%;margin-top:14px;display:flex;flex-direction:column;align-items:center;}
+#drawCanvas{display:block;border-radius:18px;touch-action:none;background:#1a1a2e;}
+.draw-acts{display:flex;gap:8px;margin-top:10px;width:100%;}
+.bclr{flex:1;padding:11px;background:var(--surface);color:var(--muted);border:none;border-radius:12px;cursor:pointer;font-family:sans-serif;font-size:13px;}
+.bchk{flex:2;padding:11px;background:var(--gold);color:#0f0f1a;border:none;border-radius:12px;cursor:pointer;font-weight:700;font-size:13px;font-family:sans-serif;}
+.bchk:disabled{background:var(--surface2);color:#555;cursor:default;}
+.draw-res{margin-top:10px;padding:12px 16px;border-radius:12px;font-family:sans-serif;font-size:14px;text-align:center;width:100%;}
+.draw-res.ok{background:#1c2d25;color:var(--green);}
+.draw-res.bad{background:#2d1c1c;color:var(--red);}
+.draw-res.chk{background:var(--surface);color:var(--muted);}
+
+/* MANAGE */
+.mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;width:100%;}
+.mtitle{color:var(--gold);font-weight:700;font-size:15px;font-family:sans-serif;}
+.badd{background:var(--gold);color:#0f0f1a;border:none;border-radius:18px;padding:7px 16px;font-weight:700;cursor:pointer;font-size:12px;font-family:sans-serif;}
+.group-section{width:100%;margin-bottom:18px;}
+.gs-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.gs-name{color:#fff;font-weight:700;font-size:14px;font-family:sans-serif;}
+.gs-acts{display:flex;gap:6px;}
+.bge{background:var(--surface2);border:none;color:var(--muted);padding:5px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-family:sans-serif;}
+.bgd{background:#2d1c1c;border:none;color:var(--red);padding:5px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-family:sans-serif;}
+.clist{display:flex;flex-direction:column;gap:8px;}
+.ci{background:var(--surface);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;}
+.ci-hz{font-size:24px;color:#fff;font-weight:700;}
+.ci-meta{color:var(--muted);font-size:12px;margin-top:3px;font-family:sans-serif;}
+.ci-acts{display:flex;gap:6px;flex-shrink:0;}
+.be{background:var(--surface2);border:none;color:var(--muted);padding:5px 9px;border-radius:8px;cursor:pointer;}
+.bd{background:#2d1c1c;border:none;color:var(--red);padding:5px 9px;border-radius:8px;cursor:pointer;}
+
+/* FORM */
+.ftitle{color:var(--gold);font-weight:700;font-size:17px;margin-bottom:20px;font-family:sans-serif;align-self:flex-start;}
+.field{width:100%;margin-bottom:16px;}
+.flbl{color:var(--muted);font-size:12px;margin-bottom:5px;font-family:sans-serif;}
+.finp{width:100%;background:var(--surface);border:1.5px solid var(--surface2);border-radius:10px;padding:12px 14px;color:#fff;outline:none;font-family:sans-serif;font-size:15px;}
+.finp.big{font-size:34px;font-family:serif;}
+.fsel{width:100%;background:var(--surface);border:1.5px solid var(--surface2);border-radius:10px;padding:12px 14px;color:#fff;outline:none;font-family:sans-serif;font-size:15px;}
+.form-acts{display:flex;gap:10px;margin-top:6px;width:100%;}
+.bcancel{flex:1;padding:13px;background:var(--surface);color:var(--muted);border:none;border-radius:12px;cursor:pointer;font-family:sans-serif;}
+.bsave{flex:2;padding:13px;border:none;border-radius:12px;font-weight:700;font-size:14px;font-family:sans-serif;cursor:pointer;}
+.bsave.on{background:var(--gold);color:#0f0f1a;}
+.bsave.off{background:var(--surface2);color:#555;cursor:default;}
+
+/* GROUP FORM */
+.gfinp{width:100%;background:var(--surface);border:1.5px solid var(--surface2);border-radius:10px;padding:11px 14px;color:#fff;outline:none;font-family:sans-serif;font-size:15px;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="logo">汉字 Flash Cards</div>
+    <div class="logo-sub" style="font-family:sans-serif">Хятад ханзын цээж бичиг</div>
+  </div>
+  <div class="nav">
+    <button class="nb on" id="navStudy" onclick="showView('study')">📖 Судлах</button>
+    <button class="nb" id="navManage" onclick="showView('manage')">🗂 Карт</button>
+  </div>
+</div>
+
+<!-- STUDY VIEW -->
+<div class="page" id="vStudy">
+  <div class="study-tabs">
+    <button class="stab on" id="tab0" onclick="setMode('hanzi')">汉→М</button>
+    <button class="stab" id="tab1" onclick="setMode('meaning')">М→汉</button>
+    <button class="stab" id="tab2" onclick="setMode('draw')">✍️</button>
+  </div>
+
+  <div class="group-bar" id="groupBar">
+    <div class="group-bar-title" style="font-family:sans-serif">Бүлэг сонгох:</div>
+    <div class="group-chips" id="groupChips"></div>
+  </div>
+
+  <div class="prog-row"><span id="progTxt">1/0</span><span id="scoreTxt">✅0 ❌0</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+
+  <div class="card" id="flashCard">
+    <div class="c-hint" id="cHint">👆 Дарж харах</div>
+    <div id="cContent"></div>
+  </div>
+  <div class="card-tip" id="cTip">Дарахад хариулт гарна</div>
+
+  <div class="draw-sec hidden" id="drawSec">
+    <canvas id="drawCanvas" width="260" height="260"></canvas>
+    <div class="draw-acts">
+      <button class="bclr" onclick="clearCanvas()">🗑 Арилгах</button>
+      <button class="bchk" id="btnChk" onclick="checkDrawing()">🔍 Шалгах</button>
+    </div>
+    <div class="draw-res hidden" id="drawRes"></div>
+  </div>
+
+  <div class="btn-row" id="navBtns">
+    <button class="bnav" onclick="goPrev()">← Өмнөх</button>
+    <button class="bnav" onclick="goNext()">Дараах →</button>
+  </div>
+  <div class="btn-row hidden" id="scoreBtns">
+    <button class="bwrong" onclick="goNext(false)">❌ Мартсан</button>
+    <button class="bright" onclick="goNext(true)">✅ Мэдсэн</button>
+  </div>
+
+  <div class="score-scr hidden" id="scoreScr">
+    <div class="s-emoji">🎉</div>
+    <div class="s-title">Дугуй дууслаа!</div>
+    <div class="s-nums" id="sNums"></div>
+    <div class="s-sub" id="sSub"></div>
+    <button class="bgold" onclick="resetStudy()">🔄 Дахин эхлэх</button>
+  </div>
+
+  <div class="empty-st hidden" id="emptyStudy" style="font-family:sans-serif">
+    <div style="font-size:44px">📭</div>
+    <div style="margin-top:10px">Карт байхгүй байна!</div>
+    <button class="bgold" onclick="showView('manage')">🗂 Карт нэмэх</button>
+  </div>
+</div>
+
+<!-- MANAGE VIEW -->
+<div class="page hidden" id="vManage">
+  <div class="mhdr">
+    <div class="mtitle" id="mTitle">Бүлгүүд</div>
+    <div style="display:flex;gap:6px">
+      <button class="badd" onclick="showAddGroup()" style="background:var(--surface2);color:#aaa">+ Бүлэг</button>
+      <button class="badd" onclick="showAddCard()">+ Карт</button>
+    </div>
+  </div>
+  <div id="groupSections" style="width:100%"></div>
+  <div class="empty-st hidden" id="emptyManage" style="font-family:sans-serif">
+    <div style="font-size:36px">📭</div>
+    <div style="margin-top:8px">Карт байхгүй</div>
+  </div>
+</div>
+
+<!-- ADD/EDIT CARD VIEW -->
+<div class="page hidden" id="vAdd">
+  <div class="ftitle" id="fTitle">➕ Шинэ карт</div>
+  <div class="field">
+    <div class="flbl">汉字 (Ханз)</div>
+    <input class="finp big" id="iHanzi" placeholder="жиш: 你好" oninput="updSave()"/>
+  </div>
+  <div class="field">
+    <div class="flbl">Монгол утга</div>
+    <input class="finp" id="iMeaning" placeholder="жиш: Сайн уу"/>
+  </div>
+  <div class="field">
+    <div class="flbl">Pinyin</div>
+    <input class="finp" id="iPinyin" placeholder="жиш: nǐ hǎo"/>
+  </div>
+  <div class="field">
+    <div class="flbl">Бүлэг</div>
+    <select class="fsel" id="iGroup"></select>
+  </div>
+  <div class="form-acts">
+    <button class="bcancel" onclick="showView('manage')">Болих</button>
+    <button class="bsave off" id="bSave" onclick="saveCard()">Нэмэх</button>
+  </div>
+</div>
+
+<!-- ADD/EDIT GROUP VIEW -->
+<div class="page hidden" id="vGroup">
+  <div class="ftitle" id="gfTitle">➕ Шинэ бүлэг</div>
+  <div class="field">
+    <div class="flbl">Бүлгийн нэр</div>
+    <input class="gfinp" id="iGName" placeholder="жиш: Хичээл 1, Өдөр тутам..."/>
+  </div>
+  <div class="form-acts">
+    <button class="bcancel" onclick="showView('manage')">Болих</button>
+    <button class="bsave on" onclick="saveGroup()">Хадгалах</button>
+  </div>
+</div>
+
+<script>
+const SK = 'hanzi_v3';
+const GRADS = [
+  'linear-gradient(135deg,#ffecd2,#fcb69f)',
+  'linear-gradient(135deg,#a1c4fd,#c2e9fb)',
+  'linear-gradient(135deg,#d4fc79,#96e6a1)',
+  'linear-gradient(135deg,#fbc2eb,#a6c1ee)',
+  'linear-gradient(135deg,#fddb92,#d1fdff)',
+  'linear-gradient(135deg,#e0c3fc,#8ec5fc)',
+];
+const ACCS = ['#f5c842','#6ee7b7','#f87171','#a78bfa','#fb923c'];
+
+let groups = [];
+let cards  = [];
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SK)||'null');
+    if (d) { groups = d.groups||[]; cards = d.cards||[]; }
+    else {
+      groups = [{id:'g1',name:'Үндсэн үгс'},{id:'g2',name:'Тоонууд'}];
+      cards  = [
+        {id:'c1',hanzi:'你好',pinyin:'nǐ hǎo',meaning:'Сайн уу',groupId:'g1'},
+        {id:'c2',hanzi:'谢谢',pinyin:'xièxie',meaning:'Баярлалаа',groupId:'g1'},
+        {id:'c3',hanzi:'水',pinyin:'shuǐ',meaning:'Ус',groupId:'g1'},
+        {id:'c4',hanzi:'一',pinyin:'yī',meaning:'Нэг',groupId:'g2'},
+        {id:'c5',hanzi:'二',pinyin:'èr',meaning:'Хоёр',groupId:'g2'},
+      ];
+    }
+  } catch(e){groups=[];cards=[];}
+}
+function save() {
+  try { localStorage.setItem(SK, JSON.stringify({groups,cards})); } catch(e){}
+}
+
+let mode        = 'hanzi';
+let activeGroup = 'all';
+let deck        = [];
+let idx         = 0;
+let flipped     = false;
+let sc          = {ok:0,bad:0};
+let done        = false;
+let editCardId  = null;
+let editGroupId = null;
+
+function showView(v) {
+  ['vStudy','vManage','vAdd','vGroup'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== 'v'+cap(v));
+  });
+  document.getElementById('navStudy').classList.toggle('on', v==='study');
+  document.getElementById('navManage').classList.toggle('on', v==='manage');
+  if (v==='manage') renderManage();
+  if (v==='study')  { buildGroupChips(); renderStudy(); }
+}
+function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+function setMode(m) {
+  mode = m;
+  ['tab0','tab1','tab2'].forEach((id,i)=>
+    document.getElementById(id).classList.toggle('on',
+      ['hanzi','meaning','draw'][i]===m));
+  resetStudy();
+}
+
+function buildGroupChips() {
+  const el = document.getElementById('groupChips');
+  const opts = [
+    {id:'all', name:'📚 Бүгд'},
+    {id:'shuffle', name:'🔀 Холих'},
+    ...groups
+  ];
+  el.innerHTML = opts.map(g=>`
+    <button class="gchip ${activeGroup===g.id?'on':''}"
+      onclick="selectGroup('${g.id}')">${g.name}</button>`).join('');
+}
+
+function selectGroup(gid) {
+  activeGroup = gid;
+  buildGroupChips();
+  resetStudy();
+}
+
+function buildDeck() {
+  let src;
+  if (activeGroup === 'all') {
+    src = [...cards];
+  } else if (activeGroup === 'shuffle') {
+    src = [...cards];
+    for (let i=src.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [src[i],src[j]]=[src[j],src[i]];
+    }
+  } else {
+    src = cards.filter(c=>c.groupId===activeGroup);
+  }
+  return src;
+}
+
+function resetStudy() {
+  deck = buildDeck();
+  idx = 0; flipped = false;
+  sc = {ok:0,bad:0}; done = false;
+  ctx = null;
+  renderStudy();
+}
+
+function renderStudy() {
+  const elCard  = document.getElementById('flashCard');
+  const elEmpty = document.getElementById('emptyStudy');
+  const elScore = document.getElementById('scoreScr');
+  const elDraw  = document.getElementById('drawSec');
+  const elTip   = document.getElementById('cTip');
+  const elNav   = document.getElementById('navBtns');
+  const elSc    = document.getElementById('scoreBtns');
+
+  [elCard,elEmpty,elScore,elDraw,elTip,elNav,elSc].forEach(e=>e.classList.add('hidden'));
+
+  if (deck.length===0) { elEmpty.classList.remove('hidden'); buildGroupChips(); return; }
+
+  if (done) {
+    elScore.classList.remove('hidden');
+    document.getElementById('sNums').innerHTML =
+      `✅ Зөв: <b style="color:#6ee7b7">${sc.ok}</b> &nbsp;|&nbsp; ❌ Буруу: <b style="color:#f87171">${sc.bad}</b>`;
+    document.getElementById('sSub').textContent = `Нийт ${deck.length} карт`;
+    return;
+  }
+
+  const c = deck[idx];
+  document.getElementById('progTxt').textContent = `${idx+1}/${deck.length}`;
+  document.getElementById('scoreTxt').textContent = `✅${sc.ok} ❌${sc.bad}`;
+  document.getElementById('progFill').style.width = `${((idx+1)/deck.length)*100}%`;
+
+  elCard.classList.remove('hidden');
+  elCard.style.background = GRADS[idx % GRADS.length];
+
+  if (mode==='draw') {
+    elCard.onclick = null;
+    document.getElementById('cHint').textContent = '✍️ Доор зурна уу';
+    document.getElementById('cContent').innerHTML =
+      `<div class="c-lbl">Монгол утга</div>
+       <div class="c-meaning">${c.meaning}</div>
+       <div class="c-pinyin">${c.pinyin}</div>`;
+    elDraw.classList.remove('hidden');
+    document.getElementById('drawRes').classList.add('hidden');
+    clearCanvas(); initCanvas();
+  } else {
+    elCard.onclick = flipCard;
+    elTip.classList.remove('hidden');
+    renderCardContent(c);
+    document.getElementById('cHint').textContent = flipped ? '👁 Хариулт' : '👆 Дарж харах';
+    elTip.textContent = flipped ? 'Зөв эсэхийг шалгаарай' : 'Дарахад хариулт гарна';
+    if (flipped) elSc.classList.remove('hidden');
+    else elNav.classList.remove('hidden');
+  }
+}
+
+function renderCardContent(c) {
+  const el = document.getElementById('cContent');
+  if (!flipped) {
+    el.innerHTML = mode==='hanzi'
+      ? `<div class="c-lbl">Ханз</div><div class="c-hanzi">${c.hanzi}</div>`
+      : `<div class="c-lbl">Монгол утга</div><div class="c-meaning">${c.meaning}</div>`;
+  } else {
+    el.innerHTML = mode==='hanzi'
+      ? `<div class="c-lbl">Монгол утга</div><div class="c-meaning">${c.meaning}</div><div class="c-pinyin">${c.pinyin}</div>`
+      : `<div class="c-lbl">Ханз</div><div class="c-hanzi">${c.hanzi}</div><div class="c-pinyin">${c.pinyin}</div>`;
+  }
+}
+
+function flipCard() {
+  if (done||deck.length===0) return;
+  flipped=!flipped; renderStudy();
+}
+
+function animCard(dir,cb) {
+  const el=document.getElementById('flashCard');
+  el.classList.add(dir==='left'?'sl':'sr');
+  setTimeout(()=>{ cb(); el.classList.remove('sl','sr'); renderStudy(); },250);
+}
+
+function goNext(correct) {
+  if (correct!==undefined) { sc.ok+=correct?1:0; sc.bad+=correct?0:1; }
+  animCard('left',()=>{
+    flipped=false;
+    idx++;
+    if (idx>=deck.length) done=true;
+  });
+}
+function goPrev() {
+  if (idx===0) return;
+  animCard('right',()=>{ flipped=false; idx--; });
+}
+
+let isDrawing=false, hasStrokes=false, ctx=null;
+
+function initCanvas() {
+  const cv=document.getElementById('drawCanvas');
+  if (ctx) return;
+  ctx=cv.getContext('2d');
+  ctx.strokeStyle='#f5c842';
+  ctx.lineWidth=10; ctx.lineCap='round'; ctx.lineJoin='round';
+  drawGrid();
+
+  cv.addEventListener('touchstart',e=>{
+    e.preventDefault(); isDrawing=true; hasStrokes=true;
+    const t=e.touches[0],r=cv.getBoundingClientRect();
+    ctx.beginPath(); ctx.moveTo(t.clientX-r.left,t.clientY-r.top);
+  },{passive:false});
+  cv.addEventListener('touchmove',e=>{
+    e.preventDefault(); if(!isDrawing)return;
+    const t=e.touches[0],r=cv.getBoundingClientRect();
+    ctx.lineTo(t.clientX-r.left,t.clientY-r.top); ctx.stroke();
+  },{passive:false});
+  cv.addEventListener('touchend',()=>{isDrawing=false;});
+  cv.addEventListener('mousedown',e=>{
+    isDrawing=true; hasStrokes=true;
+    const r=cv.getBoundingClientRect();
+    ctx.beginPath(); ctx.moveTo(e.clientX-r.left,e.clientY-r.top);
+  });
+  cv.addEventListener('mousemove',e=>{
+    if(!isDrawing)return;
+    const r=cv.getBoundingClientRect();
+    ctx.lineTo(e.clientX-r.left,e.clientY-r.top); ctx.stroke();
+  });
+  cv.addEventListener('mouseup',()=>{isDrawing=false;});
+}
+
+function drawGrid() {
+  if(!ctx)return;
+  const cv=document.getElementById('drawCanvas');
+  const w=cv.width,h=cv.height;
+  ctx.save();
+  ctx.strokeStyle='rgba(255,255,255,0.07)';
+  ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);
+  ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);
+  ctx.moveTo(0,0);ctx.lineTo(w,h);
+  ctx.moveTo(w,0);ctx.lineTo(0,h);
+  ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+}
+
+function clearCanvas() {
+  const cv=document.getElementById('drawCanvas');
+  if(!ctx){ctx=cv.getContext('2d');}
+  ctx.fillStyle='#1a1a2e';
+  ctx.fillRect(0,0,cv.width,cv.height);
+  drawGrid();
+  hasStrokes=false;
+  const r=document.getElementById('drawRes');
+  if(r)r.classList.add('hidden');
+}
+
+async function checkDrawing() {
+  if(!hasStrokes)return;
+  const c=deck[idx];
+  const cv=document.getElementById('drawCanvas');
+  const imgData=cv.toDataURL('image/png').split(',')[1];
+  const res=document.getElementById('drawRes');
+  const btn=document.getElementById('btnChk');
+  res.className='draw-res chk'; res.textContent='🔍 Шалгаж байна...';
+  res.classList.remove('hidden'); btn.disabled=true;
+
+  try {
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:100,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/png',data:imgData}},
+          {type:'text',text:`A student drew a Chinese character. The correct answer is "${c.hanzi}" (${c.meaning}). Does this drawing resemble "${c.hanzi}"? Reply ONLY "CORRECT" or "WRONG". Be lenient with beginners.`}
+        ]}]
+      })
+    });
+    const d=await resp.json();
+    const ans=(d.content?.[0]?.text||'').trim();
+    if(ans.startsWith('CORRECT')){
+      sc.ok++;
+      res.className='draw-res ok';
+      res.innerHTML=`✅ Зөв! <b>${c.hanzi}</b> — ${c.meaning}`;
+      setTimeout(()=>goNext(),1600);
+    } else {
+      sc.bad++;
+      res.className='draw-res bad';
+      res.innerHTML=`❌ Буруу. Зөв ханз: <b style="font-size:30px">${c.hanzi}</b>`;
+      setTimeout(()=>goNext(),2200);
+    }
+  } catch(e) {
+    res.className='draw-res chk';
+    res.innerHTML=`Зөв ханз: <b style="font-size:34px">${c.hanzi}</b><br>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button onclick="manRes(false)" style="flex:1;padding:9px;background:#2d1c1c;color:#f87171;border:none;border-radius:10px;cursor:pointer;font-family:sans-serif">❌</button>
+        <button onclick="manRes(true)"  style="flex:1;padding:9px;background:#1c2d25;color:#6ee7b7;border:none;border-radius:10px;cursor:pointer;font-family:sans-serif">✅</button>
+      </div>`;
+  }
+  btn.disabled=false;
+}
+function manRes(ok){ if(ok)sc.ok++;else sc.bad++; goNext(); }
+
+function renderManage() {
+  const el=document.getElementById('groupSections');
+  const em=document.getElementById('emptyManage');
+  if(cards.length===0&&groups.length===0){
+    em.classList.remove('hidden'); el.innerHTML=''; return;
+  }
+  em.classList.add('hidden');
+  el.innerHTML = groups.map((g,gi)=>{
+    const gc=cards.filter(c=>c.groupId===g.id);
+    return `
+    <div class="group-section">
+      <div class="gs-hdr">
+        <div class="gs-name" style="color:${ACCS[gi%5]}">📁 ${g.name} <span style="color:#666;font-size:12px;font-weight:400">(${gc.length})</span></div>
+        <div class="gs-acts">
+          <button class="bge" onclick="showEditGroup('${g.id}')">✏️</button>
+          <button class="bgd" onclick="deleteGroup('${g.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="clist">
+        ${gc.length===0?`<div style="color:#555;font-size:12px;font-family:sans-serif;padding:8px">Карт байхгүй</div>`
+          : gc.map(c=>`
+          <div class="ci" style="border-left:3px solid ${ACCS[gi%5]}">
+            <div>
+              <div class="ci-hz">${c.hanzi}</div>
+              <div class="ci-meta">${c.meaning} <span style="color:#555">${c.pinyin}</span></div>
+            </div>
+            <div class="ci-acts">
+              <button class="be" onclick="showEditCard('${c.id}')">✏️</button>
+              <button class="bd" onclick="deleteCard('${c.id}')">🗑</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showAddGroup(){
+  editGroupId=null;
+  document.getElementById('gfTitle').textContent='➕ Шинэ бүлэг';
+  document.getElementById('iGName').value='';
+  showView('group');
+}
+function showEditGroup(id){
+  editGroupId=id;
+  const g=groups.find(x=>x.id===id);
+  document.getElementById('gfTitle').textContent='✏️ Бүлэг засах';
+  document.getElementById('iGName').value=g?g.name:'';
+  showView('group');
+}
+function saveGroup(){
+  const name=document.getElementById('iGName').value.trim();
+  if(!name)return;
+  if(editGroupId){
+    groups=groups.map(g=>g.id===editGroupId?{...g,name}:g);
+  } else {
+    groups.push({id:'g'+Date.now(),name});
+  }
+  save(); showView('manage');
+}
+function deleteGroup(id){
+  if(!confirm('Бүлэг болон бүх картыг устгах уу?'))return;
+  groups=groups.filter(g=>g.id!==id);
+  cards=cards.filter(c=>c.groupId!==id);
+  save(); renderManage();
+}
+
+function populateGroupSelect(selected){
+  const sel=document.getElementById('iGroup');
+  sel.innerHTML=groups.map(g=>`<option value="${g.id}" ${g.id===selected?'selected':''}>${g.name}</option>`).join('');
+}
+function showAddCard(){
+  if(groups.length===0){alert('Эхлээд бүлэг үүсгэнэ үү!');return;}
+  editCardId=null;
+  document.getElementById('fTitle').textContent='➕ Шинэ карт';
+  document.getElementById('bSave').textContent='Нэмэх';
+  document.getElementById('iHanzi').value='';
+  document.getElementById('iMeaning').value='';
+  document.getElementById('iPinyin').value='';
+  populateGroupSelect(groups[0]?.id);
+  updSave(); showView('add');
+}
+function showEditCard(id){
+  const c=cards.find(x=>x.id===id);
+  if(!c)return;
+  editCardId=id;
+  document.getElementById('fTitle').textContent='✏️ Карт засах';
+  document.getElementById('bSave').textContent='Хадгалах';
+  document.getElementById('iHanzi').value=c.hanzi;
+  document.getElementById('iMeaning').value=c.meaning;
+  document.getElementById('iPinyin').value=c.pinyin;
+  populateGroupSelect(c.groupId);
+  updSave(); showView('add');
+}
+function updSave(){
+  const ok=document.getElementById('iHanzi').value.trim().length>0;
+  const b=document.getElementById('bSave');
+  b.classList.toggle('on',ok); b.classList.toggle('off',!ok);
+}
+function saveCard(){
+  const hanzi=document.getElementById('iHanzi').value.trim();
+  if(!hanzi)return;
+  const meaning=document.getElementById('iMeaning').value.trim();
+  const pinyin=document.getElementById('iPinyin').value.trim();
+  const groupId=document.getElementById('iGroup').value;
+  if(editCardId){
+    cards=cards.map(c=>c.id===editCardId?{...c,hanzi,meaning,pinyin,groupId}:c);
+    editCardId=null;
+  } else {
+    cards.push({id:'c'+Date.now(),hanzi,meaning,pinyin,groupId});
+  }
+  save(); showView('manage');
+}
+function deleteCard(id){
+  if(!confirm('Устгах уу?'))return;
+  cards=cards.filter(c=>c.id!==id);
+  save(); renderManage();
+}
+
+load();
+showView('study');
+</script>
+</body>
+</html>
+HTMLEOF
+echo "Done. Checking for remaining en-dashes..."
+grep -c '–' /home/claude/hanzi_fixed.html || echo "No en-dashes found - all fixed!"
+cp /home/claude/hanzi_fixed.html /mnt/user-data/outputs/hanzi_fixed.html
